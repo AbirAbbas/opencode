@@ -74,6 +74,50 @@ func FormatOutput(content string, formatStr string) string {
 	}
 }
 
+// JSONResponse represents the JSON output structure for non-interactive mode
+type JSONResponse struct {
+	Response         string  `json:"response"`
+	Cost             float64 `json:"cost,omitempty"`
+	PromptTokens     int64   `json:"prompt_tokens,omitempty"`
+	CompletionTokens int64   `json:"completion_tokens,omitempty"`
+}
+
+// FormatOutputWithMetrics formats the AI response with cost/token metrics according to the specified format
+func FormatOutputWithMetrics(content string, formatStr string, cost float64, promptTokens int64, completionTokens int64) string {
+	format, err := Parse(formatStr)
+	if err != nil {
+		// Default to text format on error
+		return content
+	}
+
+	switch format {
+	case JSON:
+		return formatAsJSONWithMetrics(content, cost, promptTokens, completionTokens)
+	case Text:
+		fallthrough
+	default:
+		return content
+	}
+}
+
+// formatAsJSONWithMetrics wraps the content and metrics in a JSON object
+func formatAsJSONWithMetrics(content string, cost float64, promptTokens int64, completionTokens int64) string {
+	response := JSONResponse{
+		Response:         content,
+		Cost:             cost,
+		PromptTokens:     promptTokens,
+		CompletionTokens: completionTokens,
+	}
+
+	jsonBytes, err := json.MarshalIndent(response, "", "  ")
+	if err != nil {
+		// Fall back to the basic JSON format on error
+		return formatAsJSON(content)
+	}
+
+	return string(jsonBytes)
+}
+
 // formatAsJSON wraps the content in a simple JSON object
 func formatAsJSON(content string) string {
 	// Use the JSON package to properly escape the content

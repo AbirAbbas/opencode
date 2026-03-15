@@ -147,13 +147,19 @@ func (a *App) RunNonInteractive(ctx context.Context, prompt string, outputFormat
 		spinner.Stop()
 	}
 
+	// Re-read the session to get updated cost/token data
+	sess, err = a.Sessions.Get(ctx, sess.ID)
+	if err != nil {
+		logging.Warn("Failed to re-read session for metrics", "session_id", sess.ID, "error", err)
+	}
+
 	// Get the text content from the response
 	content := "No content available"
 	if result.Message.Content().String() != "" {
 		content = result.Message.Content().String()
 	}
 
-	fmt.Println(format.FormatOutput(content, outputFormat))
+	fmt.Println(format.FormatOutputWithMetrics(content, outputFormat, sess.Cost, sess.PromptTokens, sess.CompletionTokens))
 
 	logging.Info("Non-interactive run completed", "session_id", sess.ID)
 
